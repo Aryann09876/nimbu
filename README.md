@@ -1,2 +1,2 @@
 # nimbu
-Find the right AI tool for any task. https://aryanchaudhary5446-eng.github.io/nimbu/nimbu.html
+Find the right AI tool for any task. https://Aryann09876.github.io/nimbu/nimbu.html
