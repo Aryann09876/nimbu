@@ -235,10 +235,11 @@ launcher.setAttribute("aria-label", "Open NIMBU AI menu");
         );
       }
 
+      const context = history.slice(-10);
       const { data, error } = await client.functions.invoke(
         "swift-endpoint",
         {
-          body: { question }
+          body: { question, history: context }
         }
       );
 

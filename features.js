@@ -255,10 +255,17 @@ document.addEventListener("submit", async e => {
   if (e.target.id !== "sgForm") return;
   const f = e.target, d = Object.fromEntries(new FormData(f)), status = document.getElementById("sgStatus");
   if (d._gotcha) return;
-  try { new URL(d.url); } catch { status.textContent = "Please enter a valid website link."; return; }
+  let submittedUrl;
+  try {
+    submittedUrl = new URL(d.url);
+    if (!["http:", "https:"].includes(submittedUrl.protocol)) throw new Error("Unsupported URL scheme");
+  } catch {
+    status.textContent = "Please enter a valid http or https website link.";
+    return;
+  }
   status.textContent = "Sending...";
   try {
-    const r = await fetch(FORM_URL, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify({ _subject: "NIMBU: " + d.type, ...d }) });
+    const r = await fetch(FORM_URL, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify({ _subject: "NIMBU: " + d.type, ...d, url: submittedUrl.href }) });
     if (r.ok) { f.reset(); status.textContent = "✅ Thank you! We will review it soon."; }
     else status.textContent = "Could not send right now. Please try again later.";
   } catch { status.textContent = "No connection. Please try again."; }

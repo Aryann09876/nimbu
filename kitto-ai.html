@@ -161,7 +161,7 @@ h1{font-size:clamp(30px,5vw,44px);letter-spacing:-1.8px;line-height:1.12;margin:
 "use strict";
 const $=id=>document.getElementById(id);
 const promptBox=$("prompt"),messagesBox=$("messages"),welcome=$("welcome");
-let busy=false,mode="Balanced",messages=[],history=[];
+let busy=false,mode="Balanced",messages=[],history=[],activeChatId=null;
 try{history=JSON.parse(localStorage.getItem("kitto-chats-v1")||"[]");if(!Array.isArray(history))history=[]}catch{history=[]}
 function showStatus(text){$("status").textContent=text;$("status").classList.add("show")}
 function hideStatus(){$("status").classList.remove("show")}
@@ -198,18 +198,24 @@ function saveHistory(){
  if(!messages.length)return;
  const first=messages.find(m=>m.role==="user");
  if(!first)return;
- const entry={title:first.content.slice(0,45),messages:messages.slice(),date:new Date().toISOString()};
+ const id=activeChatId || (crypto.randomUUID ? crypto.randomUUID() : "chat-"+Date.now());
+ activeChatId=id;
+ const entry={id,title:first.content.slice(0,45),messages:messages.slice(),date:new Date().toISOString()};
+ history=history.filter(item=>item.id!==id);
  history.unshift(entry);history=history.slice(0,20);
  try{localStorage.setItem("kitto-chats-v1",JSON.stringify(history))}catch{}
  renderHistory();
 }
 function newChat(){
  if(messages.length)saveHistory();
+ activeChatId=null;
  messages=[];messagesBox.replaceChildren();welcome.classList.remove("hidden");
  promptBox.value="";hideStatus();closeMenu();
 }
 function loadHistory(index){
  const item=history[index];if(!item)return;
+ activeChatId=item.id || ("legacy-chat-"+Date.now());
+ item.id=activeChatId;
  messages=(item.messages||[]).slice();messagesBox.replaceChildren();
  welcome.classList.toggle("hidden",messages.length>0);
  messages.forEach(m=>renderMessage(m.role,m.content));
@@ -226,7 +232,12 @@ async function sendMessage(value){
  $("sendBtn").disabled=true;
  try{
   if(!window.NIMBU_SUPABASE||!window.NIMBU_SUPABASE.functions)throw new Error("Supabase client is not available. Check supabase.js and its project settings.");
-  const {data,error}=await window.NIMBU_SUPABASE.functions.invoke("swift-endpoint",{body:{question:text,mode}});
+  const context=messages.slice(0,-1)
+   .filter(m=>m && (m.role==="user" || m.role==="assistant") && typeof m.content==="string")
+   .slice(-10);
+  const {data,error}=await window.NIMBU_SUPABASE.functions.invoke("swift-endpoint",{
+   body:{question:text,mode,history:context}
+  });
   if(error)throw error;
   const answer=data&&data.answer;
   if(typeof answer!=="string"||!answer.trim())throw new Error("The AI returned an empty response.");

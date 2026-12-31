@@ -1,0 +1,42 @@
+name: Quality checks
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    name: JavaScript and Edge Function checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check JavaScript syntax
+        run: |
+          set -e
+          for file in *.js; do
+            echo "Checking $file"
+            node --check "$file"
+          done
+
+      - name: Validate JSON files
+        run: |
+          node -e "const fs=require('node:fs'); for (const f of ['manifest.json','tools.json']) JSON.parse(fs.readFileSync(f,'utf8')); console.log('JSON files are valid')"
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check KITTO Edge Function
+        run: deno check supabase/functions/swift-endpoint/index.ts
