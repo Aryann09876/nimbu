@@ -22,6 +22,8 @@ const CORE = [
   "profile.js",
   "install.js",
   "kitto-widget.js",
+  "tools.js",
+  "tools.json",
   "manifest.json",
   "icon.svg"
 ];
