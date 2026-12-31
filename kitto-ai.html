@@ -214,7 +214,8 @@ function newChat(){
 }
 function loadHistory(index){
  const item=history[index];if(!item)return;
- activeChatId=item.id || null;
+ activeChatId=item.id || ("legacy-chat-"+Date.now());
+ item.id=activeChatId;
  messages=(item.messages||[]).slice();messagesBox.replaceChildren();
  welcome.classList.toggle("hidden",messages.length>0);
  messages.forEach(m=>renderMessage(m.role,m.content));
@@ -231,7 +232,12 @@ async function sendMessage(value){
  $("sendBtn").disabled=true;
  try{
   if(!window.NIMBU_SUPABASE||!window.NIMBU_SUPABASE.functions)throw new Error("Supabase client is not available. Check supabase.js and its project settings.");
-  const {data,error}=await window.NIMBU_SUPABASE.functions.invoke("swift-endpoint",{body:{question:text,mode}});
+  const context=messages.slice(0,-1)
+   .filter(m=>m && (m.role==="user" || m.role==="assistant") && typeof m.content==="string")
+   .slice(-10);
+  const {data,error}=await window.NIMBU_SUPABASE.functions.invoke("swift-endpoint",{
+   body:{question:text,mode,history:context}
+  });
   if(error)throw error;
   const answer=data&&data.answer;
   if(typeof answer!=="string"||!answer.trim())throw new Error("The AI returned an empty response.");
