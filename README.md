@@ -49,26 +49,27 @@ The application expects a Supabase project with:
 - Row Level Security policies that restrict profile reads/writes to the authenticated owner.
 - Storage policies that restrict avatar paths to the authenticated user's own folder.
 
-The Edge Function should authenticate user requests, validate request size and input, apply per-user rate limits, keep provider API keys in server-side secrets, and return a JSON object containing a non-empty `answer` string.
+The Edge Function source is maintained in `supabase/functions/swift-endpoint/index.ts`. It validates the request shape and size, limits history to recent user/assistant turns, keeps the Groq provider key in the server-side `GROQ_API_KEY` secret, and returns a JSON object containing a non-empty `answer` string. Keep JWT verification enabled for this user-facing function. Add persistent per-user rate limiting before opening the endpoint to wider public use.
 
 KITTO clients send:
 - `question`: the latest user message
 - `history`: up to the previous 10 user/assistant turns, as `{ role, content }` objects
 - `mode`: the selected response mode in the full-page KITTO interface
 
-The Edge Function must explicitly validate and use `history` if conversational context is desired. Older function implementations that only read `question` will continue to answer the latest question, but will not use the supplied context. Do not disable JWT verification merely to make a browser request work; configure the function's authentication deliberately.
+The Edge Function must explicitly validate and use `history` if conversational context is desired. The source in this repository supports it; the currently hosted function must be redeployed from this source before the live app will use multi-turn context. Static GitHub Pages deployment does not deploy Supabase Functions. Do not disable JWT verification merely to make a browser request work; configure the function's authentication deliberately.
 
 See the [Supabase Edge Function security guide](https://supabase.com/docs/guides/functions/auth).
 
 ## Quality checks
 
-The GitHub Actions workflow in `.github/workflows/quality.yml` checks JavaScript syntax and parses the repository's JSON configuration files on pushes and pull requests.
+The GitHub Actions workflow in `.github/workflows/quality.yml` checks JavaScript syntax, parses the repository's JSON configuration files, and type-checks the KITTO Edge Function on pushes and pull requests.
 
 You can run the same basic checks locally:
 
 ```bash
 for file in *.js; do node --check "$file" || exit 1; done
 node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8')); JSON.parse(require('fs').readFileSync('tools.json','utf8'))"
+deno check supabase/functions/swift-endpoint/index.ts
 ```
 
 ## Project structure
