@@ -31,7 +31,7 @@ input:focus{border-color:#ffb800}
 <body>
 <main>
   <div class="logo">🍋</div>
-  <h1>kritiiii</h1>
+  <h1>NIMBU</h1>
   <div class="tag">EVERY AI. ONE UNIVERSE.</div>
 
   <section class="card">
@@ -145,8 +145,7 @@ form.addEventListener('submit', async (event) => {
       const { data, error } = await supabase.auth.signUp({
   ...credentials,
   options: {
-    emailRedirectTo:
-      'https://aryanchaudhary5446-eng.github.io/nimbu/welcome.html'
+    emailRedirectTo: new URL('./welcome.html', window.location.href).href
   }
 });
       if (error) throw error;
