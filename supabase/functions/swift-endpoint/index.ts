@@ -60,13 +60,18 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Request is too large." }, 413);
     }
 
-    let body: Record<string, unknown>;
+    let parsedBody: unknown;
     try {
-      body = JSON.parse(rawBody);
+      parsedBody = JSON.parse(rawBody);
     } catch {
       return json({ error: "Request body must be valid JSON." }, 400);
     }
 
+    if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
+      return json({ error: "Request body must be a JSON object." }, 400);
+    }
+
+    const body = parsedBody as Record<string, unknown>;
     const question = typeof body.question === "string" ? body.question.trim() : "";
     if (!question || question.length > MAX_QUESTION_CHARS) {
       return json(
