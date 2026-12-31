@@ -340,7 +340,7 @@ function compareView() {
     ${row("Categories", t => esc((t.cats || []).join(", ")))}
     ${row("Tags", t => esc((t.tags || []).join(", ")))}
     ${row("Skill level", t => esc(t.level || "Not listed"))}
-    ${row("Directory status", t => t.status === "unverified" ? "Not yet verified" : "Verified")}
+    ${row("Directory status", t => t.status === "verified" ? "Verified" : t.status === "unverified" ? "Not yet verified" : "Status not recorded")}
   </table><p><button type="button" data-act="clearcmp">Clear comparison</button></p>`;
 }
 
