@@ -161,7 +161,7 @@ h1{font-size:clamp(30px,5vw,44px);letter-spacing:-1.8px;line-height:1.12;margin:
 "use strict";
 const $=id=>document.getElementById(id);
 const promptBox=$("prompt"),messagesBox=$("messages"),welcome=$("welcome");
-let busy=false,mode="Balanced",messages=[],history=[];
+let busy=false,mode="Balanced",messages=[],history=[],activeChatId=null;
 try{history=JSON.parse(localStorage.getItem("kitto-chats-v1")||"[]");if(!Array.isArray(history))history=[]}catch{history=[]}
 function showStatus(text){$("status").textContent=text;$("status").classList.add("show")}
 function hideStatus(){$("status").classList.remove("show")}
@@ -198,18 +198,23 @@ function saveHistory(){
  if(!messages.length)return;
  const first=messages.find(m=>m.role==="user");
  if(!first)return;
- const entry={title:first.content.slice(0,45),messages:messages.slice(),date:new Date().toISOString()};
+ const id=activeChatId || (crypto.randomUUID ? crypto.randomUUID() : "chat-"+Date.now());
+ activeChatId=id;
+ const entry={id,title:first.content.slice(0,45),messages:messages.slice(),date:new Date().toISOString()};
+ history=history.filter(item=>item.id!==id);
  history.unshift(entry);history=history.slice(0,20);
  try{localStorage.setItem("kitto-chats-v1",JSON.stringify(history))}catch{}
  renderHistory();
 }
 function newChat(){
  if(messages.length)saveHistory();
+ activeChatId=null;
  messages=[];messagesBox.replaceChildren();welcome.classList.remove("hidden");
  promptBox.value="";hideStatus();closeMenu();
 }
 function loadHistory(index){
  const item=history[index];if(!item)return;
+ activeChatId=item.id || null;
  messages=(item.messages||[]).slice();messagesBox.replaceChildren();
  welcome.classList.toggle("hidden",messages.length>0);
  messages.forEach(m=>renderMessage(m.role,m.content));
