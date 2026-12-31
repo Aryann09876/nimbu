@@ -339,9 +339,8 @@ function compareView() {
     ${row("Pricing", t => PRICE[t.pricing] || PRICE.unknown)}
     ${row("Categories", t => esc((t.cats || []).join(", ")))}
     ${row("Tags", t => esc((t.tags || []).join(", ")))}
-    ${row("Platforms", () => "Not verified")}
-    ${row("Strengths", () => "Not verified")}
-    ${row("Limitations", () => "Not verified")}
+    ${row("Skill level", t => esc(t.level || "Not listed"))}
+    ${row("Directory status", t => t.status === "unverified" ? "Not yet verified" : "Verified")}
   </table><p><button type="button" data-act="clearcmp">Clear comparison</button></p>`;
 }
 
@@ -415,6 +414,13 @@ async function sendKittoMessage(text) {
     return;
   }
 
+  const context = chat
+    .filter(m => m && (m.r === "u" || m.r === "a") &&
+      typeof m.t === "string" && m.t.trim() &&
+      m.t !== "KITTO AI is thinking...")
+    .slice(-10)
+    .map(m => ({ role: m.r === "u" ? "user" : "assistant", content: m.t }));
+
   kittoBusy = true;
   chat.push(
     { r: "u", t: text },
@@ -426,7 +432,7 @@ async function sendKittoMessage(text) {
 
   try {
     const { data, error } = await client.functions.invoke("swift-endpoint", {
-      body: { question: text }
+      body: { question: text, history: context }
     });
 
     if (error) {
@@ -745,7 +751,8 @@ document.addEventListener("keydown", event => {
 window.render = render;
 render();
 
-/* ---------- Supabase logout ---------- */
+/* ---------- Account actions ---------- */
+/* Profile editing is owned by profile.js; keep one logout handler here. */
 document.addEventListener("click", async function (event) {
   const button = event.target.closest("#logoutBtn");
   if (!button) return;
@@ -768,108 +775,3 @@ document.addEventListener("click", async function (event) {
     alert("Logout failed. Please try again.");
   }
 });
-
-/* ---------- Change password ---------- */
-document.addEventListener("click", async function (event) {
-  const button = event.target.closest("#changePasswordBtn");
-  if (!button) return;
-
-  const client = window.NIMBU_SUPABASE;
-  if (!client) {
-    alert("Authentication is unavailable. Please reload NIMBU.");
-    return;
-  }
-
-  const newPassword = prompt("Enter your new password (at least 8 characters):");
-  if (newPassword === null) return;
-
-  if (newPassword.length < 8) {
-    alert("Password must be at least 8 characters.");
-    return;
-  }
-
-  const confirmPassword = prompt("Confirm your new password:");
-  if (confirmPassword === null) return;
-
-  if (newPassword !== confirmPassword) {
-    alert("Passwords do not match.");
-    return;
-  }
-
-  button.disabled = true;
-  try {
-    const { error } = await client.auth.updateUser({
-      password: newPassword
-    });
-
-    if (error) throw error;
-    alert("Password changed successfully!");
-  } catch (error) {
-    console.error("Password update failed:", error);
-    alert(error.message || "Couldn't change password. Please try again.");
-  } finally {
-    button.disabled = false;
-  }
-});
-
-/* ---------- NIMBU account buttons ---------- */
-document.addEventListener("click", async function (event) {
-  const logoutButton = event.target.closest("#logoutBtn");
-  const profileButton = event.target.closest("#profileBtn");
-
-  if (logoutButton) {
-    const client = window.NIMBU_SUPABASE;
-    if (!client) {
-      alert("Authentication is unavailable. Please reload NIMBU.");
-      return;
-    }
-
-    logoutButton.disabled = true;
-    try {
-      const { error } = await client.auth.signOut();
-      if (error) throw error;
-      window.location.replace("welcome.html");
-    } catch (error) {
-      console.error("Logout failed:", error);
-      logoutButton.disabled = false;
-      alert("Logout failed. Please try again.");
-    }
-    return;
-  }
-
-  if (profileButton) {
-    const client = window.NIMBU_SUPABASE;
-    if (!client) {
-      alert("Authentication is unavailable. Please reload NIMBU.");
-      return;
-    }
-
-    const { data, error } = await client.auth.getUser();
-    if (error || !data.user) {
-      window.location.replace("welcome.html");
-      return;
-    }
-
-    const user = data.user;
-    const currentName =
-      user.user_metadata?.full_name ||
-      user.user_metadata?.name ||
-      "";
-
-    const name = prompt("Your display name:", currentName);
-    if (name === null) return;
-
-    const { error: updateError } = await client.auth.updateUser({
-      data: { ...user.user_metadata, full_name: name.trim() }
-    });
-
-    if (updateError) {
-      alert("Could not save your profile: " + updateError.message);
-      return;
-    }
-
-    alert("Profile name saved! Gmail: " + user.email);
-  }
-});
-
-
